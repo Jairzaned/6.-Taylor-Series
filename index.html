@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Taylor Series Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals (Stone background, Teal accents) -->
+    <!-- Application Structure Plan: A single-page, vertical-scroll application. The flow is: 1. Textual introduction to Taylor Series. 2. An interactive Chart.js visualization allowing users to select a function (sin, cos, exp) and use a slider to add Taylor terms, seeing the approximation improve live. 3. A tabbed section detailing the key applications. This structure was chosen to first define the concept, then provide a hands-on demonstration of the core idea (approximation), and finally offer organized, digestible information on its uses, creating a logical and engaging learning path. -->
+    <!-- Visualization & Content Choices: Report Info: Approximating functions -> Goal: Compare/Change -> Viz: Interactive Line Chart -> Interaction: User selects function and number of terms via dropdown/slider to see approximation converge to the real function -> Justification: Visually demonstrates the core concept of Taylor series in a powerful, intuitive way. Library: Chart.js. Report Info: List of 6 applications -> Goal: Organize/Inform -> Presentation: Tabbed interface -> Interaction: User clicks tabs to reveal content for each application -> Justification: Prevents information overload and allows users to explore applications at their own pace. Method: HTML/CSS/JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 450px;
+            }
+        }
+        .tab-button.active {
+            border-color: #0d9488;
+            background-color: #ccfbf1;
+            color: #134e4a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-teal-800 mb-2">Interactive Taylor Series Explorer</h1>
+            <p class="text-lg text-stone-600">Visually understand how functions can be approximated by polynomials.</p>
+        </header>
+
+        <main>
+            <section id="intro" class="mb-16 bg-white p-8 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">What is a Taylor Series? 🤔</h2>
+                <div class="space-y-4 text-stone-700 leading-relaxed">
+                    <p>A <strong>Taylor series</strong> is a way to represent a complex function as an <strong>infinite sum of terms</strong>. Each term in the series is calculated from the function's derivatives at a single point. Think of it like this: if you know everything about a function (its value, its slope, its curvature, and so on) at one specific point, you can use that information to build a polynomial that approximates the function's behavior around that point. The more terms you include in the sum, the better the approximation.</p>
+                    <p>The general formula for a Taylor series of a function $f(x)$ around a point $a=0$ (a Maclaurin series) is:</p>
+                    <div class="bg-stone-100 p-4 rounded-lg text-center text-lg md:text-xl text-stone-800 my-4 overflow-x-auto">
+                        <code class="font-mono">f(x) ≈ f(0) + f'(0)x + [f''(0)/2!]x² + ... + [fⁿ(0)/n!]xⁿ</code>
+                    </div>
+                     <p>This application interactively demonstrates this principle. Use the controls below to see it in action!</p>
+                </div>
+            </section>
+
+            <section id="visualizer" class="mb-16">
+                <h2 class="text-3xl font-bold text-stone-900 mb-6 text-center">Visualize the Approximation</h2>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-stone-200">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-center">
+                        <div>
+                            <label for="function-select" class="block text-sm font-medium text-stone-700 mb-1">Select a function to approximate:</label>
+                            <select id="function-select" class="w-full p-2 border border-stone-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500">
+                                <option value="sin" selected>Sine: sin(x)</option>
+                                <option value="cos">Cosine: cos(x)</option>
+                                <option value="exp">Exponential: e^x</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="terms-slider" class="block text-sm font-medium text-stone-700 mb-1">Number of Taylor terms (n): <span id="terms-count" class="font-bold text-teal-700">1</span></label>
+                            <input id="terms-slider" type="range" min="0" max="10" value="1" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container mb-4">
+                        <canvas id="taylorChart"></canvas>
+                    </div>
+                    <div class="bg-stone-100 p-4 rounded-lg">
+                        <h3 class="font-semibold text-stone-800 mb-2">Approximation Polynomial:</h3>
+                        <p id="polynomial-display" class="text-teal-800 font-mono text-sm md:text-base break-words"></p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="applications">
+                <h2 class="text-3xl font-bold text-stone-900 mb-6 text-center">Why Are Taylor Series Useful?</h2>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-stone-200">
+                    <div class="mb-4 border-b border-stone-200">
+                        <nav class="flex flex-wrap -mb-px" aria-label="Tabs">
+                            <button class="tab-button active w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab1">Approximating Functions</button>
+                            <button class="tab-button w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab2">Numerical Methods</button>
+                            <button class="tab-button w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab3">Physics & Engineering</button>
+                            <button class="tab-button w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab4">Evaluating Limits</button>
+                            <button class="tab-button w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab5">Solving Equations</button>
+                            <button class="tab-button w-1/2 md:w-auto text-stone-600 hover:text-teal-700 hover:border-stone-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="tab6">Error Analysis</button>
+                        </nav>
+                    </div>
+                    <div class="tab-content text-stone-700 leading-relaxed space-y-3" id="tab1">
+                        <p>Perhaps the most fundamental application is to <strong>approximate complicated functions</strong> with simpler polynomials. This is especially useful when dealing with functions that are hard to compute directly (like sin(x), e^x, or ln(x)) or when you need to perform calculations by hand. For example, e^x can be approximated by 1 + x + (x²/2!) + (x³/3!) + ...</p>
+                    </div>
+                    <div class="tab-content text-stone-700 leading-relaxed space-y-3 hidden" id="tab2">
+                        <p>Calculators and computers use Taylor series (or similar polynomial approximations) to <strong>compute values of transcendental functions</strong> (like sine, cosine, exponential, and logarithm). They don't have a giant lookup table; instead, they use these series to get very accurate approximations quickly.</p>
+                    </div>
+                    <div class="tab-content text-stone-700 leading-relaxed space-y-3 hidden" id="tab3">
+                        <p>In physics and engineering, Taylor series are used to <strong>linearize complex systems</strong> or to understand the behavior of a system under small perturbations. For instance, in pendulum motion, for small angles, sin(θ) can be approximated by θ, which simplifies the differential equation and makes it solvable. This is a common technique for simplifying models.</p>
+                    </div>
+                    <div class="tab-content text-stone-700 leading-relaxed space-y-3 hidden" id="tab4">
+                        <p>Taylor series can simplify expressions, making it easier to <strong>evaluate limits</strong> that might otherwise be indeterminate forms (0/0 or ∞/∞). By replacing functions with their series expansions, you can often cancel terms and find the limit directly.</p>
+                    </div>
+                     <div class="tab-content text-stone-700 leading-relaxed space-y-3 hidden" id="tab5">
+                        <p>In many areas of science and engineering, problems are described by <strong>differential equations</strong>. Sometimes, these equations don't have simple closed-form solutions. Taylor series can be used to find <strong>series solutions</strong> to these differential equations, providing a way to understand the behavior of the system.</p>
+                    </div>
+                     <div class="tab-content text-stone-700 leading-relaxed space-y-3 hidden" id="tab6">
+                        <p>When you use a finite number of terms from a Taylor series to approximate a function, there's always an error. The Taylor series provides a way to <strong>estimate and bound this error</strong>, which is crucial in numerical analysis to ensure the accuracy of calculations.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-16 pt-8 border-t border-stone-200">
+            <p class="text-sm text-stone-500">An interactive exploration of a fundamental mathematical concept.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const functionSelect = document.getElementById('function-select');
+            const termsSlider = document.getElementById('terms-slider');
+            const termsCount = document.getElementById('terms-count');
+            const polynomialDisplay = document.getElementById('polynomial-display');
+            const ctx = document.getElementById('taylorChart').getContext('2d');
+
+            let chart;
+            const xValues = Array.from({ length: 201 }, (_, i) => (i - 100) * 0.1);
+
+            const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+
+            const functions = {
+                sin: {
+                    label: 'sin(x)',
+                    func: Math.sin,
+                    taylorTerm: (x, n) => (n % 2 === 0) ? 0 : (Math.pow(-1, (n - 1) / 2) * Math.pow(x, n)) / factorial(n),
+                    taylorString: (n) => {
+                        if (n % 2 === 0) return '';
+                        const sign = (n-1)/2 % 2 === 0 ? '+' : '-';
+                        return ` ${sign} (x^${n}/${n}!)`;
+                    }
+                },
+                cos: {
+                    label: 'cos(x)',
+                    func: Math.cos,
+                    taylorTerm: (x, n) => (n % 2 !== 0) ? 0 : (Math.pow(-1, n / 2) * Math.pow(x, n)) / factorial(n),
+                    taylorString: (n) => {
+                        if (n % 2 !== 0) return '';
+                        const sign = n/2 % 2 === 0 ? '+' : '-';
+                        return ` ${sign} (x^${n}/${n}!)`;
+                    }
+                },
+                exp: {
+                    label: 'e^x',
+                    func: Math.exp,
+                    taylorTerm: (x, n) => Math.pow(x, n) / factorial(n),
+                    taylorString: (n) => ` + (x^${n}/${n}!)`
+                }
+            };
+
+            function calculateTaylorApproximation(x, n_terms, funcKey) {
+                let sum = 0;
+                for (let i = 0; i <= n_terms; i++) {
+                    sum += functions[funcKey].taylorTerm(x, i);
+                }
+                return sum;
+            }
+            
+            function generatePolynomialString(n_terms, funcKey) {
+                if (funcKey === 'cos' && n_terms === 0) return '1';
+                if (funcKey === 'sin' && n_terms === 0) return '0';
+
+                let str = (funcKey === 'cos' || funcKey === 'exp') ? '1' : 'x';
+                let start = (funcKey === 'cos' || funcKey === 'exp') ? 1 : 2;
+
+                for (let i = start; i <= n_terms; i++) {
+                    str += functions[funcKey].taylorString(i);
+                }
+                return str.replace(/^ \+/, '').trim();
+            }
+
+            function updateChart() {
+                const selectedFuncKey = functionSelect.value;
+                const numTerms = parseInt(termsSlider.value, 10);
+                termsCount.textContent = numTerms;
+
+                const realFuncData = xValues.map(functions[selectedFuncKey].func);
+                const taylorApproxData = xValues.map(x => calculateTaylorApproximation(x, numTerms, selectedFuncKey));
+
+                chart.data.datasets[0].data = realFuncData;
+                chart.data.datasets[0].label = `Actual: ${functions[selectedFuncKey].label}`;
+                chart.data.datasets[1].data = taylorApproxData;
+                chart.data.datasets[1].label = `Taylor Approx. (n=${numTerms})`;
+                chart.update();
+                
+                polynomialDisplay.textContent = generatePolynomialString(numTerms, selectedFuncKey);
+            }
+
+            function createChart() {
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: xValues,
+                        datasets: [
+                            {
+                                label: 'Actual Function',
+                                data: [],
+                                borderColor: '#0d9488', // teal-600
+                                borderWidth: 3,
+                                pointRadius: 0,
+                                tension: 0.1
+                            },
+                            {
+                                label: 'Taylor Approximation',
+                                data: [],
+                                borderColor: '#f97316', // orange-500
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                                tension: 0.1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                title: { display: true, text: 'x' },
+                                ticks: {
+                                    stepSize: 2
+                                }
+                            },
+                            y: {
+                                title: { display: true, text: 'f(x)' },
+                                min: -2,
+                                max: 2
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                            }
+                        },
+                        animation: {
+                            duration: 250
+                        }
+                    }
+                });
+            }
+            
+            function setupTabs() {
+                const tabButtons = document.querySelectorAll('.tab-button');
+                const tabContents = document.querySelectorAll('.tab-content');
+
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const tabId = button.dataset.tab;
+
+                        tabButtons.forEach(btn => btn.classList.remove('active'));
+                        button.classList.add('active');
+
+                        tabContents.forEach(content => {
+                            if (content.id === tabId) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            functionSelect.addEventListener('change', updateChart);
+            termsSlider.addEventListener('input', updateChart);
+
+            createChart();
+            updateChart();
+            setupTabs();
+        });
+    </script>
+</body>
+</html>
